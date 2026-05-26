@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流动与锚定 · 交互式演示 PPT</title>
+
+    <!-- Reveal.js -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
+
+    <!-- Chart.js & Fonts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Noto Sans SC', sans-serif; }
+        .serif { font-family: 'Noto Serif SC', serif; }
+
+        .reveal { font-family: 'Noto Sans SC', sans-serif; }
+        .reveal h1, .reveal h2, .reveal h3, .reveal .serif {
+            font-family: 'Noto Serif SC', serif;
+        }
+        .reveal h1 { font-size: 2.8em; }
+        .reveal h2 { font-size: 1.8em; color: #0f766e; }
+        .reveal h3 { font-size: 1.2em; }
+        .reveal p, .reveal li { font-size: 0.65em; }
+        .reveal .small { font-size: 0.5em; }
+        .reveal .tiny { font-size: 0.4em; }
+
+        /* Chart containers */
+        .chart-box {
+            width: 100%;
+            height: 42vh;
+            max-height: 420px;
+            margin: 0 auto;
+        }
+        .chart-box-sm {
+            width: 90%;
+            height: 38vh;
+            max-height: 380px;
+            margin: 0 auto;
+        }
+
+        /* Glass card style */
+        .glass-card {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 1.2em;
+        }
+        .glass-card h4 { color: #0f766e; margin-bottom: 0.3em; }
+
+        /* Tag badges */
+        .tag {
+            display: inline-block;
+            padding: 0.15em 0.8em;
+            border-radius: 999px;
+            font-size: 0.45em;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border: 1px solid;
+            margin-bottom: 0.8em;
+        }
+        .tag-teal { background: rgba(15,118,110,0.15); color: #5eead4; border-color: #0f766e; }
+        .tag-amber { background: rgba(217,119,6,0.15); color: #fcd34d; border-color: #d97706; }
+        .tag-stone { background: rgba(120,113,108,0.15); color: #a8a29e; border-color: #57534e; }
+
+        /* AI output formatting */
+        .ai-output strong { color: #5eead4; }
+        .ai-output h4 { color: #0f766e; font-size: 1em; margin: 0.5em 0 0.2em; }
+        .ai-output li { list-style: disc; margin-left: 1.2em; }
+
+        /* Loading dots */
+        .dot-flashing {
+            position: relative; width: 8px; height: 8px;
+            border-radius: 5px; background: #0f766e; color: #0f766e;
+            animation: dotF 1s infinite linear alternate; animation-delay: 0.5s;
+            display: inline-block;
+        }
+        .dot-flashing::before, .dot-flashing::after {
+            content: ''; display: inline-block; position: absolute; top: 0;
+            width: 8px; height: 8px; border-radius: 5px;
+            background: #0f766e; color: #0f766e;
+        }
+        .dot-flashing::before { left: -12px; animation: dotF 1s infinite alternate; animation-delay: 0s; }
+        .dot-flashing::after { left: 12px; animation: dotF 1s infinite alternate; animation-delay: 1s; }
+        @keyframes dotF { 0% { background: #0f766e; } 50%,100% { background: rgba(15,118,110,0.2); } }
+
+        /* Input / Textarea */
+        .ai-input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            color: #f5f5f4;
+            padding: 0.8em;
+            font-size: 0.55em;
+            font-family: 'Noto Sans SC', sans-serif;
+            width: 100%;
+            resize: vertical;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .ai-input:focus { border-color: #0f766e; }
+        .ai-input::placeholder { color: #78716c; }
+
+        .ai-btn {
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.6em 1.5em;
+            font-size: 0.55em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .ai-btn:hover { background: #115e59; }
+        .ai-btn-amber { background: #d97706; }
+        .ai-btn-amber:hover { background: #b45309; }
+
+        .ai-output-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            padding: 1em;
+            min-height: 8em;
+            font-size: 0.5em;
+            line-height: 1.7;
+            color: #d6d3d1;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        /* Puzzle grid */
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6em;
+        }
+        .puzzle-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 0.8em;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .puzzle-item .icon { font-size: 2em; margin-bottom: 0.2em; }
+        .puzzle-item h4 { font-size: 0.7em; color: #f5f5f4; margin-bottom: 0.1em; }
+        .puzzle-item p { font-size: 0.5em; color: #a8a29e; margin: 0; }
+
+        /* Theory cards */
+        .theory-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.8em;
+            margin-top: 1em;
+        }
+        .theory-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 1em;
+            text-align: left;
+        }
+        .theory-card .num {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: rgba(15,118,110,0.2);
+            line-height: 1;
+        }
+        .theory-card h4 { font-size: 0.65em; margin: 0.2em 0; color: #f5f5f4; }
+        .theory-card p { font-size: 0.45em; color: #a8a29e; margin: 0; line-height: 1.5; }
+
+        /* Quote block */
+        .quote-box {
+            border-left: 3px solid #d97706;
+            padding: 0.6em 1em;
+            background: rgba(255,255,255,0.04);
+            border-radius: 0 8px 8px 0;
+            margin: 0.5em 0;
+            font-style: italic;
+        }
+        .quote-box p { font-size: 0.55em; margin: 0; color: #d6d3d1; }
+        .quote-attrib { font-size: 0.4em; color: #78716c; text-align: right; margin-top: 0.3em; }
+
+        /* Insight footer */
+        .insight-box {
+            background: rgba(15,118,110,0.1);
+            border: 1px solid rgba(15,118,110,0.2);
+            border-radius: 8px;
+            padding: 0.8em;
+            margin-top: 0.8em;
+            font-size: 0.5em;
+            color: #d6d3d1;
+            line-height: 1.6;
+        }
+        .insight-box strong { color: #5eead4; }
+
+        /* Side annotations (Gephi slide) */
+        .anno-item {
+            background: rgba(255,255,255,0.04);
+            border-left: 3px solid #0f766e;
+            border-radius: 0 6px 6px 0;
+            padding: 0.4em 0.6em;
+            margin-bottom: 0.4em;
+        }
+        .anno-item h5 { font-size: 0.5em; color: #f5f5f4; margin: 0 0 0.1em; }
+        .anno-item p { font-size: 0.4em; color: #a8a29e; margin: 0; }
+        .anno-item.amber { border-left-color: #d97706; }
+        .anno-item.stone { border-left-color: #78716c; }
+
+        /* Interview quote pair on radar slide */
+        .interview-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6em;
+            margin-top: 0.5em;
+        }
+
+        /* Flex helpers */
+        .flex-row { display: flex; gap: 1em; align-items: stretch; }
+        .flex-1 { flex: 1; }
+        .flex-2 { flex: 2; }
+        .text-center { text-align: center; }
+        .mt-1 { margin-top: 0.6em; }
+        .mt-2 { margin-top: 1em; }
+
+        /* Correct fragment visibility */
+        .reveal .fragment.visible { visibility: inherit; }
+
+        /* Scrollable AI output */
+        .scroll-out { max-height: 10em; overflow-y: auto; }
+        .scroll-out::-webkit-scrollbar { width: 4px; }
+        .scroll-out::-webkit-scrollbar-track { background: transparent; }
+        .scroll-out::-webkit-scrollbar-thumb { background: #57534e; border-radius: 2px; }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .reveal h1 { font-size: 2em; }
+            .flex-row { flex-direction: column; }
+            .theory-grid { grid-template-columns: 1fr; }
+            .interview-pair { grid-template-columns: 1fr; }
+        }
+
+        /* Fix chart.js text color in dark theme */
+        .reveal .chart-box canvas,
+        .reveal .chart-box-sm canvas {
+            filter: drop-shadow(0 0 4px rgba(0,0,0,0.3));
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- ============================================= -->
+            <!-- SLIDE 1: 标题页                               -->
+            <!-- ============================================= -->
+            <section data-background-gradient="linear-gradient(135deg, #1c1917 0%, #0f172a 60%, #0f766e 100%)">
+                <div class="tag tag-teal" style="font-size:0.4em">AI 赋能 · 混合研究实证看板</div>
+                <h1 style="font-size:2.8em; margin:0.3em 0 0.1em">
+                    流动与锚定
+                </h1>
+                <h3 style="color:#5eead4; font-size:1em; margin-bottom:0.6em; line-height:1.4">
+                    媒介化生存语境下<br>全民阅读出行的空间网络
+                </h3>
+                <p style="font-size:0.45em; color:#a8a29e; max-width:70%; margin:0 auto 1.2em; line-height:1.7">
+                    基于 GIS 轨迹分析、Gephi 网络拓扑与现象学访谈<br>跨学科解释性时序设计 · 探索数字时代的物理阅读空间
+                </p>
+                <div style="display:flex; gap:0.6em; justify-content:center">
+                    <span class="tag tag-stone">GIS 空间分析</span>
+                    <span class="tag tag-stone">网络拓扑</span>
+                    <span class="tag tag-stone">现象学访谈</span>
+                </div>
+                <p class="tiny" style="color:#57534e; margin-top:2em">按 ↓ 或 空格键 开始探索</p>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 2: 研究悖论                             -->
+            <!-- ============================================= -->
+            <section data-background="#1c1917">
+                <div class="tag tag-amber">Research Puzzle</div>
+                <h2>时代的"阅读悖论"</h2>
+                <div class="flex-row" style="align-items:center">
+                    <div class="flex-1">
+                        <p style="text-align:left; font-size:0.5em; line-height:1.8; color:#a8a29e">
+                            在数字化、移动化极度发达的今天，阅读的媒介形态发生了深刻变革。数字媒介的普及使得阅读在很大程度上摆脱了物理空间的限制，"泛在阅读"成为可能。
+                        </p>
+                        <div class="quote-box">
+                            <p>
+                                "为什么人们仍然愿意花费时间成本，克服物理距离，发生真实的物理位移，前往特定的线下空间（网红书店、城市书房）去阅读？"
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <div class="puzzle-grid">
+                            <div class="puzzle-item">
+                                <div class="icon">📱</div>
+                                <h4>泛在化</h4>
+                                <p>阅读摆脱物理限制</p>
+                            </div>
+                            <div class="puzzle-item">
+                                <div class="icon">🚶</div>
+                                <h4>空间流动</h4>
+                                <p>高昂的交通与时间成本</p>
+                            </div>
+                            <div class="puzzle-item">
+                                <div class="icon">📍</div>
+                                <h4>物理打卡</h4>
+                                <p>实体书店的驻留行为</p>
+                            </div>
+                            <div class="puzzle-item">
+                                <div class="icon">🔗</div>
+                                <h4>媒介场域</h4>
+                                <p>空间本身的媒介化</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    核心研究问题：在数字阅读如此便捷的今天，人们为何仍要付出物理成本前往线下空间？
+                </aside>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 3: 理论框架                             -->
+            <!-- ============================================= -->
+            <section data-background="#1c1917">
+                <div class="tag tag-teal">Theoretical Framework</div>
+                <h2>跨学科理论视角</h2>
+                <p class="small" style="color:#a8a29e; margin-bottom:0.5em">
+                    依据列斐伏尔的"空间生产理论"三元辩证法展开
+                </p>
+                <div class="theory-grid">
+                    <div class="theory-card">
+                        <div class="num">01</div>
+                        <h4>表象的空间 <span style="font-weight:300; font-size:0.7em; color:#78716c">Representations</span></h4>
+                        <p>GIS 呈现的客观地理距离与城市规划逻辑。探讨物理距离的跨越与阅读资源的可达性。</p>
+                    </div>
+                    <div class="theory-card">
+                        <div class="num">02</div>
+                        <h4>空间的实践 <span style="font-weight:300; font-size:0.7em; color:#78716c">Spatial Practice</span></h4>
+                        <p>Gephi 呈现的日常阅读流动网络与个体的出行轨迹。识别超越地理限制的网络超级枢纽。</p>
+                    </div>
+                    <div class="theory-card">
+                        <div class="num">03</div>
+                        <h4>再现的空间 <span style="font-weight:300; font-size:0.7em; color:#78716c">Spaces of Rep.</span></h4>
+                        <p>访谈揭示的主观意义、情感体验与身份建构。在数字隔离诉求下寻找身体的"锚定感"。</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 4: 宏观 GIS 轨迹分析                    -->
+            <!-- ============================================= -->
+            <section data-background="#0f172a">
+                <div class="tag tag-teal">Layer 1 · 宏观分析</div>
+                <h2>物理轨迹与空间可达性</h2>
+                <p class="small" style="color:#a8a29e; max-width:80%; margin:0 auto 0.3em">
+                    通过构建 OD 成本矩阵计算实际通行距离，对比传统图书馆与新型媒介空间的服务辐射半径
+                </p>
+
+                <div style="display:flex; gap:0.4em; justify-content:center; margin-bottom:0.3em">
+                    <button onclick="updateGis('all')" class="ai-btn" style="font-size:0.35em; padding:0.3em 0.8em">综合视图</button>
+                    <button onclick="updateGis('library')" class="ai-btn" style="font-size:0.35em; padding:0.3em 0.8em; background:#57534e">传统图书馆</button>
+                    <button onclick="updateGis('wanghong')" class="ai-btn" style="font-size:0.35em; padding:0.3em 0.8em; background:#57534e">新型媒介空间</button>
+                </div>
+
+                <div class="chart-box"><canvas id="gisChart"></canvas></div>
+
+                <div style="display:flex; gap:1em; justify-content:center; margin-top:0.3em">
+                    <p class="tiny" style="color:#5eead4; margin:0">■ 传统图书馆：距离衰减，0-5km 核心区</p>
+                    <p class="tiny" style="color:#fcd34d; margin:0">■ 新型空间：长尾效应，15km+ 跨区流动显著</p>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 5: 中观 Gephi 网络分析                  -->
+            <!-- ============================================= -->
+            <section data-background="#1c1917">
+                <div class="tag tag-teal">Layer 2 · 中观分析</div>
+                <h2>拓扑网络与空间锚点</h2>
+                <p class="small" style="color:#a8a29e; max-width:80%; margin:0 auto 0.3em">
+                    X轴 = 中心度(连接广度) · Y轴 = 模块化(圈层固化) · 气泡大小 = 总客流量
+                </p>
+
+                <div class="flex-row" style="gap:0.8em">
+                    <div class="flex-2">
+                        <div class="chart-box-sm"><canvas id="gephiChart"></canvas></div>
+                    </div>
+                    <div class="flex-1" style="display:flex; flex-direction:column; justify-content:center">
+                        <div class="anno-item">
+                            <h5>象限 I: 超级文化枢纽</h5>
+                            <p>中心度高，吸引不同圈层受众，强符号资本与打卡属性</p>
+                        </div>
+                        <div class="anno-item stone">
+                            <h5>象限 II: 本地刚需中心</h5>
+                            <p>流量大但中心度偏低，服务周边高密度社区</p>
+                        </div>
+                        <div class="anno-item amber">
+                            <h5>★ 反常节点识别</h5>
+                            <p>地理偏僻但网络中心度极高的小众书店 → 质性访谈核心目标</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 6: 微观 意义建构 + 雷达图               -->
+            <!-- ============================================= -->
+            <section data-background="#1c1917">
+                <div class="tag tag-teal">Layer 3 · 微观分析</div>
+                <h2>具身实践与意义建构</h2>
+                <p class="small" style="color:#a8a29e; max-width:75%; margin:0 auto 0.3em">
+                    目的性抽样·现象学深度访谈 · 雷达图展示核心动机维度倾向
+                </p>
+
+                <div class="flex-row" style="gap:0.8em">
+                    <div class="flex-1">
+                        <div style="display:flex; gap:0.3em; justify-content:center; margin-bottom:0.2em">
+                            <button onclick="updateRadar('all')" id="radAll" class="ai-btn" style="font-size:0.3em; padding:0.2em 0.6em">总体倾向</button>
+                            <button onclick="updateRadar('trad')" id="radTrad" class="ai-btn" style="font-size:0.3em; padding:0.2em 0.6em; background:#57534e">公益图书馆</button>
+                            <button onclick="updateRadar('wang')" id="radWang" class="ai-btn" style="font-size:0.3em; padding:0.2em 0.6em; background:#57534e">网红书店</button>
+                        </div>
+                        <div class="chart-box" style="max-height:320px; height:32vh"><canvas id="radarChart"></canvas></div>
+                    </div>
+                    <div class="flex-1">
+                        <div class="interview-pair">
+                            <div class="glass-card" style="padding:0.6em">
+                                <h4 style="font-size:0.5em; color:#5eead4">数字避难与身体在场</h4>
+                                <p style="font-size:0.4em; color:#d6d3d1; font-style:italic">"在家看电子书总是忍不住切微信。我需要坐一个小时地铁来到这里……这里的距离感本身就是一种仪式。"</p>
+                                <p class="quote-attrib" style="font-size:0.35em">— 访谈对象 A (跨区读者)</p>
+                            </div>
+                            <div class="glass-card" style="padding:0.6em">
+                                <h4 style="font-size:0.5em; color:#fcd34d">身份展演与符号消费</h4>
+                                <p style="font-size:0.4em; color:#d6d3d1; font-style:italic">"我买书大部分在网上下单，来这家书店主要是为了感受它的空间设计……空间成了我展示自我品味的一种媒介。"</p>
+                                <p class="quote-attrib" style="font-size:0.35em">— 访谈对象 B (高频打卡者)</p>
+                            </div>
+                        </div>
+                        <div class="insight-box" style="font-size:0.45em">
+                            <strong>核心洞察总结：</strong>物理距离的劣势转化为心理上的"锚定价值"。媒介化的生存不仅没有消灭物理空间，反而让特定物理空间通过社交媒体的符号化重获新生，成为抵抗液态社会虚无感的重要依托。
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 7: AI 访谈分析工具                      -->
+            <!-- ============================================= -->
+            <section data-background="#0f172a">
+                <div class="tag tag-amber">AI 赋能工具</div>
+                <h2>质性文本分析助手</h2>
+                <p class="small" style="color:#a8a29e; margin-bottom:0.5em">
+                    输入读者访谈记录，AI 将结合媒介地理学视角自动提取空间感知与阅读动机
+                </p>
+
+                <div class="flex-row" style="gap:0.8em; align-items:stretch">
+                    <div class="flex-1" style="display:flex; flex-direction:column">
+                        <textarea id="interviewInput" class="ai-input" style="flex:1; min-height:6em" placeholder="在此粘贴访谈文本……">"其实我家楼下就有一个社区阅览室，但我周末还是更愿意花钱打车去市中心的那个玻璃幕墙书店。怎么说呢，虽然那里的书我也不一定买，但坐在那种敞亮、有很多年轻人的环境里，点一杯咖啡，感觉自己属于这座城市的某种文化脉络里。这对我来说比单纯获取知识更重要。"</textarea>
+                        <button onclick="analyzeInterview()" class="ai-btn mt-1" style="align-self:stretch">✨ 提取空间感知与动机</button>
+                    </div>
+                    <div class="flex-1">
+                        <div class="ai-output-box scroll-out" id="interviewOutput" style="height:100%; min-height:7em">
+                            <span style="color:#78716c; font-style:italic">点击左侧按钮，AI 将在此生成编码与洞察……</span>
+                        </div>
+                        <div id="interviewLoading" class="ai-output-box" style="display:none; position:absolute; inset:0; justify-content:center; align-items:center; background:rgba(15,23,42,0.9); flex-direction:column; gap:0.5em">
+                            <div class="dot-flashing"></div>
+                            <span style="color:#5eead4; font-size:0.5em">Gemini 正在深度解码文本……</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 8: AI 研究方案生成器                    -->
+            <!-- ============================================= -->
+            <section data-background="#1c1917">
+                <div class="tag tag-amber">拓展应用 · 课题参谋</div>
+                <h2>定制你的延伸研究课题</h2>
+                <p class="small" style="color:#a8a29e; margin-bottom:0.5em">
+                    将"GIS + 网络 + 访谈"混合方案应用到特定群体，AI 即时生成专属研究计划大纲
+                </p>
+
+                <div style="display:flex; gap:0.5em; max-width:90%; margin:0 auto 0.6em">
+                    <input id="targetInput" class="ai-input" style="flex:1; padding:0.5em 0.8em" placeholder="例如：外卖骑手、小镇青年、视障人群、城市老年人……">
+                    <button onclick="generateProposal()" class="ai-btn ai-btn-amber" style="white-space:nowrap">✨ 生成混合研究方案</button>
+                </div>
+
+                <div style="position:relative; max-width:90%; margin:0 auto">
+                    <div class="ai-output-box scroll-out" id="proposalOutput" style="min-height:8em; text-align:left">
+                        <div style="color:#78716c; font-style:italic; text-align:center; padding:1em 0">
+                            输入你想研究的特定群体，获取专属学术灵感。
+                        </div>
+                    </div>
+                    <div id="proposalLoading" class="ai-output-box" style="display:none; position:absolute; inset:0; justify-content:center; align-items:center; background:rgba(28,25,23,0.9); flex-direction:column; gap:0.5em">
+                        <div class="dot-flashing"></div>
+                        <span style="color:#fcd34d; font-size:0.5em">Gemini 正在构建学术框架……</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- SLIDE 9: 结论 / 致谢                          -->
+            <!-- ============================================= -->
+            <section data-background-gradient="linear-gradient(135deg, #0f766e 0%, #0f172a 60%, #1c1917 100%)">
+                <h2 style="color:#f5f5f4; margin-bottom:0.5em">总结与展望</h2>
+
+                <div style="max-width:80%; margin:0 auto">
+                    <div class="glass-card" style="margin-bottom:0.8em; text-align:left">
+                        <h4 style="font-size:0.6em; color:#5eead4">核心发现</h4>
+                        <p style="font-size:0.45em; color:#d6d3d1; line-height:1.6">
+                            媒介化的生存不仅没有消灭物理空间，反而让特定物理空间——通过社交媒体的符号化展演——重获新生。物理距离成为一种"筛选机制"，到访者用时间成本换取一种数字环境无法提供的"锚定感"与身份确证。
+                        </p>
+                    </div>
+                    <div class="glass-card" style="margin-bottom:0.8em; text-align:left">
+                        <h4 style="font-size:0.6em; color:#5eead4">方法贡献</h4>
+                        <p style="font-size:0.45em; color:#d6d3d1; line-height:1.6">
+                            GIS 空间分析 (宏观) → Gephi 网络拓扑 (中观) → 现象学访谈 (微观) 的三层递进式混合研究设计，为阅读空间研究提供了可复用的跨学科框架。
+                        </p>
+                    </div>
+                </div>
+
+                <div style="margin-top:0.8em">
+                    <p class="small serif" style="color:#a8a29e">流动与锚定</p>
+                    <p class="tiny" style="color:#57534e">
+                        GIS 轨迹 · 网络拓扑 · 现象学访谈 · AI 赋能
+                    </p>
+                </div>
+
+                <p class="tiny" style="color:#57534e; margin-top:1.5em">
+                    按 ESC 键查看所有幻灯片 · ← → 翻阅 · F 全屏
+                </p>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- Scripts                                      -->
+    <!-- ============================================= -->
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+
+    <script>
+        // ---------- Reveal initialization ----------
+        Reveal.initialize({
+            controls: true,
+            controlsTutorial: true,
+            controlsLayout: 'bottom-right',
+            controlsBackArrows: 'visible',
+            progress: true,
+            center: true,
+            hash: true,
+            transition: 'slide',
+            transitionSpeed: 'default',
+            backgroundTransition: 'fade',
+            mouseWheel: false,
+            slideNumber: 'c/t',
+            pdfSeparateFragments: false,
+            overview: true,
+            plugins: []
+        });
+
+        // Re-render charts when slide enters to fix sizing
+        Reveal.on('slidechanged', function() {
+            setTimeout(() => {
+                if (gisChart) gisChart.resize();
+                if (gephiChart) gephiChart.resize();
+                if (radarChart) radarChart.resize();
+            }, 200);
+        });
+
+        // Also resize on overview toggle
+        Reveal.on('overviewshown', function() {
+            setTimeout(() => {
+                if (gisChart) gisChart.resize();
+                if (gephiChart) gephiChart.resize();
+                if (radarChart) radarChart.resize();
+            }, 300);
+        });
+
+        // ---------- Chart Colors ----------
+        const C = {
+            teal: 'rgb(15, 118, 110)',
+            tealBg: 'rgba(15, 118, 110, 0.25)',
+            amber: 'rgb(217, 119, 6)',
+            amberBg: 'rgba(217, 119, 6, 0.2)',
+            stone: 'rgb(120, 113, 108)',
+            stoneBg: 'rgba(120, 113, 108, 0.2)',
+            white: 'rgba(245, 245, 244, 0.8)',
+            grid: 'rgba(120, 113, 108, 0.25)',
+            label: '#d6d3d1'
+        };
+
+        const baseFont = "'Noto Sans SC', sans-serif";
+
+        // ---------- GIS Line Chart ----------
+        let gisChart = null;
+        const gisData = {
+            labels: ['0-2km', '2-5km', '5-10km', '10-15km', '15-20km', '20km+'],
+            library: [45, 30, 15, 5, 3, 2],
+            wanghong: [15, 20, 25, 20, 12, 8]
+        };
+
+        function initGisChart() {
+            const ctx = document.getElementById('gisChart').getContext('2d');
+            gisChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: gisData.labels,
+                    datasets: [
+                        { label: '传统图书馆 (%)', data: gisData.library, borderColor: C.teal, backgroundColor: C.tealBg, fill: true, tension: 0.4, pointBackgroundColor: C.teal },
+                        { label: '新型媒介空间 (%)', data: gisData.wanghong, borderColor: C.amber, backgroundColor: 'transparent', borderDash: [5,5], tension: 0.4, pointBackgroundColor: C.amber }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: C.label, font: { family: baseFont, size: 11 } } },
+                        tooltip: { titleFont: { family: baseFont }, bodyFont: { family: baseFont } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: '受众占比 (%)', color: C.label, font: { family: baseFont } }, grid: { color: C.grid }, ticks: { color: C.label } },
+                        x: { title: { display: true, text: '空间出行距离', color: C.label, font: { family: baseFont } }, grid: { color: C.grid }, ticks: { color: C.label } }
+                    }
+                }
+            });
+        }
+
+        function updateGis(view) {
+            if (!gisChart) return;
+            if (view === 'all') {
+                gisChart.data.datasets = [
+                    { label: '传统图书馆 (%)', data: gisData.library, borderColor: C.teal, backgroundColor: C.tealBg, fill: true, tension: 0.4, pointBackgroundColor: C.teal },
+                    { label: '新型媒介空间 (%)', data: gisData.wanghong, borderColor: C.amber, backgroundColor: 'transparent', borderDash: [5,5], tension: 0.4, pointBackgroundColor: C.amber }
+                ];
+            } else if (view === 'library') {
+                gisChart.data.datasets = [
+                    { label: '传统图书馆 (%)', data: gisData.library, borderColor: C.teal, backgroundColor: C.tealBg, fill: true, tension: 0.4, pointBackgroundColor: C.teal }
+                ];
+            } else if (view === 'wanghong') {
+                gisChart.data.datasets = [
+                    { label: '新型媒介空间 (%)', data: gisData.wanghong, borderColor: C.amber, backgroundColor: C.amberBg, fill: true, tension: 0.4, pointBackgroundColor: C.amber }
+                ];
+            }
+            gisChart.update();
+        }
+
+        // ---------- Gephi Bubble Chart ----------
+        let gephiChart = null;
+        function initGephiChart() {
+            const ctx = document.getElementById('gephiChart').getContext('2d');
+            const bubbleData = [
+                { x:85, y:30, r:22, label:'跨界文化综合体A', type:'hub' },
+                { x:75, y:45, r:16, label:'独立艺术书店B', type:'hub' },
+                { x:92, y:20, r:28, label:'超级网红书房C', type:'hub' },
+                { x:30, y:80, r:32, label:'市级中心图书馆', type:'local' },
+                { x:20, y:85, r:18, label:'大型社区分馆', type:'local' },
+                { x:40, y:70, r:20, label:'区级少儿图书馆', type:'local' },
+                { x:60, y:60, r:9, label:'特色专题书店', type:'niche' },
+                { x:50, y:55, r:10, label:'旧书铺', type:'niche' },
+                { x:15, y:90, r:7, label:'街道阅览室', type:'local' }
+            ];
+            gephiChart = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [
+                        { label: '超级文化枢纽', data: bubbleData.filter(d => d.type === 'hub'), backgroundColor: C.tealBg, borderColor: C.teal },
+                        { label: '本地刚需中心', data: bubbleData.filter(d => d.type === 'local'), backgroundColor: C.stoneBg, borderColor: C.stone },
+                        { label: '反常节点(访谈目标)', data: bubbleData.filter(d => d.type === 'niche'), backgroundColor: C.amberBg, borderColor: C.amber }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: C.label, font: { family: baseFont, size: 10 } } },
+                        tooltip: {
+                            titleFont: { family: baseFont }, bodyFont: { family: baseFont },
+                            callbacks: {
+                                label: function(ctx) { return ctx.raw.label + ': 中心度 ' + ctx.raw.x + ', 模块化 ' + ctx.raw.y; }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: '网络中心度 (跨域吸引力)', color: C.label, font: { family: baseFont, size: 10 } }, min: 0, max: 100, grid: { color: C.grid }, ticks: { color: C.label } },
+                        y: { title: { display: true, text: '网络模块化 (受众圈层化)', color: C.label, font: { family: baseFont, size: 10 } }, min: 0, max: 100, grid: { color: C.grid }, ticks: { color: C.label } }
+                    }
+                }
+            });
+        }
+
+        // ---------- Radar Chart ----------
+        let radarChart = null;
+        const radarLabels = ['纯粹获取知识', '物理空间氛围体验', '逃离数字疲劳', '社交媒体展示与打卡', '特定社群认同与交流'];
+        const radarData = { trad: [90, 40, 50, 10, 30], wang: [40, 95, 80, 85, 70] };
+
+        function initRadarChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: radarLabels,
+                    datasets: [
+                        { label: '公益图书馆受众', data: radarData.trad, backgroundColor: C.stoneBg, borderColor: C.stone, pointBackgroundColor: C.stone },
+                        { label: '网红书店受众', data: radarData.wang, backgroundColor: C.tealBg, borderColor: C.teal, pointBackgroundColor: C.teal }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: C.label, font: { family: baseFont, size: 10 } } },
+                        tooltip: { titleFont: { family: baseFont }, bodyFont: { family: baseFont } }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: C.grid },
+                            grid: { color: C.grid },
+                            pointLabels: { font: { family: baseFont, size: 11 }, color: '#f5f5f4' },
+                            ticks: { display: false, min: 0, max: 100 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRadar(view) {
+            if (!radarChart) return;
+            ['radAll','radTrad','radWang'].forEach(id => {
+                document.getElementById(id).style.background = '#57534e';
+            });
+            if (view === 'all') {
+                document.getElementById('radAll').style.background = '#0f766e';
+                radarChart.data.datasets = [
+                    { label: '公益图书馆受众', data: radarData.trad, backgroundColor: C.stoneBg, borderColor: C.stone, pointBackgroundColor: C.stone },
+                    { label: '网红书店受众', data: radarData.wang, backgroundColor: C.tealBg, borderColor: C.teal, pointBackgroundColor: C.teal }
+                ];
+            } else if (view === 'trad') {
+                document.getElementById('radTrad').style.background = '#0f766e';
+                radarChart.data.datasets = [
+                    { label: '公益图书馆受众', data: radarData.trad, backgroundColor: 'rgba(120,113,108,0.35)', borderColor: C.stone, pointBackgroundColor: C.stone }
+                ];
+            } else if (view === 'wang') {
+                document.getElementById('radWang').style.background = '#0f766e';
+                radarChart.data.datasets = [
+                    { label: '网红书店受众', data: radarData.wang, backgroundColor: C.tealBg, borderColor: C.teal, pointBackgroundColor: C.teal }
+                ];
+            }
+            radarChart.update();
+        }
+
+        // ---------- Init all charts ----------
+        document.addEventListener('DOMContentLoaded', function() {
+            initGisChart();
+            initGephiChart();
+            initRadarChart();
+        });
+
+        // ---------- Gemini API ----------
+        const API_KEY = '';
+        const MODEL_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent';
+
+        async function callGemini(prompt) {
+            const url = MODEL_URL + '?key=' + API_KEY;
+            try {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: {
+                            parts: [{ text: '你是一个顶尖的新闻传播学、媒介地理学博士生导师。你的回答需要具备极高的学术素养，使用专业的学术名词，逻辑严密，且格式清晰。' }]
+                        }
+                    })
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = await resp.json();
+                return data?.candidates?.[0]?.content?.parts?.[0]?.text || '未能生成有效内容。';
+            } catch(e) {
+                return '调用 AI 时出错。如需使用 AI 功能，请在下方脚本中配置 API Key。';
+            }
+        }
+
+        function fmtMd(text) {
+            return text
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/### (.+)/g, '<h4>$1</h4>')
+                .replace(/## (.+)/g, '<h3>$1</h3>')
+                .replace(/- (.+)/g, '<li>$1</li>');
+        }
+
+        async function analyzeInterview() {
+            const input = document.getElementById('interviewInput').value.trim();
+            if (!input) { document.getElementById('interviewOutput').innerHTML = '<span style="color:#ef4444">请输入访谈文本。</span>'; return; }
+
+            const loading = document.getElementById('interviewLoading');
+            const output = document.getElementById('interviewOutput');
+            loading.style.display = 'flex';
+            output.innerHTML = '';
+
+            const result = await callGemini(
+                '作为一名媒介地理学质性研究专家，请分析以下关于"阅读空间体验"的访谈文本。请提取出受访者的核心空间感知与阅读动机（如：身份展演、地方依恋、数字避难等），并给出简短的学术点评。用中文回答，简明扼要，不要超过300字。\n\n文本：\n"' + input + '"'
+            );
+
+            loading.style.display = 'none';
+            output.innerHTML = fmtMd(result);
+        }
+
+        async function generateProposal() {
+            const input = document.getElementById('targetInput').value.trim();
+            if (!input) { document.getElementById('proposalOutput').innerHTML = '<span style="color:#ef4444">请输入研究群体。</span>'; return; }
+
+            const loading = document.getElementById('proposalLoading');
+            const output = document.getElementById('proposalOutput');
+            loading.style.display = 'flex';
+            output.innerHTML = '';
+
+            const result = await callGemini(
+                '我正在进行一项关于"全民阅读与空间生产"的研究。请基于"媒介地理学"理论，针对【' + input + '】这一群体/场景，为我量身定制一个简明的三步混合研究方案大纲。\n\n请包含以下结构：\n1. **核心研究问题 (RQ)**：提出一个有张力的悖论或问题。\n2. **量化空间分析设计 (GIS/Gephi)**：他们的数据怎么获取？怎么分析他们的空间流动或网络特征？\n3. **质性访谈焦点**：如果去访谈他们，重点挖掘什么样的意义建构或情感诉求？\n\n请直接输出方案，保持紧凑和专业，字数控制在400字以内，使用Markdown格式排版。'
+            );
+
+            loading.style.display = 'none';
+            output.innerHTML = fmtMd(result);
+        }
+
+        // Expose functions globally for inline onclick
+        window.updateGis = updateGis;
+        window.updateRadar = updateRadar;
+        window.analyzeInterview = analyzeInterview;
+        window.generateProposal = generateProposal;
+    </script>
+
+</body>
+</html>
